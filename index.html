@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FormulaLens · 公式发现工作台</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <div class="brand">
+          <svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true">
+            <g fill="none" stroke="#6247ec" stroke-width="3.3">
+              <ellipse
+                cx="19"
+                cy="20"
+                rx="10"
+                ry="17"
+                transform="rotate(39 19 20)"
+              />
+              <ellipse
+                cx="19"
+                cy="20"
+                rx="10"
+                ry="17"
+                transform="rotate(-39 19 20)"
+              />
+            </g>
+            <circle cx="19" cy="20" r="3.5" fill="#644ae8" /></svg
+          >FormulaLens
+        </div>
+        <div class="navitems">
+          <button id="work" class="current">工作台</button
+          ><button id="gallery">示例库</button
+          ><button id="help">方法说明</button>
+        </div>
+        <div class="offline"><i data-icon="shield"></i>本地计算</div>
+        <button class="outline" id="save">
+          <i data-icon="download"></i>导出结果
+        </button>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <div>
+          <h1>公式发现工作台</h1>
+          <p>从一组数据中寻找数学表达式，比较拟合效果与模型复杂度。</p>
+        </div>
+      </section>
+      <div class="layout">
+        <aside>
+          <section class="card source">
+            <div class="row">
+              <h2><i data-icon="database"></i>输入数据</h2>
+              <button
+                class="icon"
+                id="edit"
+                title="编辑或粘贴数据"
+                aria-label="编辑或粘贴数据"
+              >
+                <i data-icon="edit"></i>
+              </button>
+            </div>
+            <button id="choose" class="select">
+              <i data-icon="wave"></i><span id="sourceName"></span
+              ><i data-icon="chevron"></i>
+            </button>
+            <div class="preview">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>x</th>
+                    <th>y</th>
+                  </tr>
+                </thead>
+                <tbody id="data"></tbody>
+              </table>
+            </div>
+            <div class="row note">
+              <span id="count"></span><button id="paste">粘贴数据</button>
+            </div>
+            <button class="drop" id="upload">
+              <i data-icon="upload"></i>导入 CSV
+            </button>
+            <input
+              type="file"
+              hidden
+              id="file"
+              accept=".csv,.txt,text/plain,text/csv"
+            />
+          </section>
+          <section class="card params">
+            <h2><i data-icon="sliders"></i>搜索设置</h2>
+            <h3>候选函数</h3>
+            <div id="families">
+              <button data-value="poly">多项式</button
+              ><button data-value="trig">三角</button
+              ><button data-value="exp">指数</button
+              ><button data-value="power">幂函数</button
+              ><button data-value="mix">对数与组合</button>
+            </div>
+            <h3><label for="mode">验证方式</label></h3>
+            <select id="mode">
+              <option value="spread">均匀留出 20%</option>
+              <option value="tail">末段留出 20%</option>
+              <option value="all">全部用于拟合</option>
+            </select>
+            <h3>
+              <label for="penalty">复杂度惩罚</label
+              ><span id="strength">标准</span>
+            </h3>
+            <input
+              type="range"
+              min="0"
+              max="4"
+              step="1"
+              value="2"
+              id="penalty"
+            />
+            <button class="primary" id="run">
+              <i data-icon="spark"></i>搜索公式
+            </button>
+          </section>
+        </aside>
+        <div class="results">
+          <section class="card chart">
+            <div class="row">
+              <div class="headline">
+                <h2 id="resultLabel">推荐公式</h2>
+                <span id="modelName"></span>
+              </div>
+              <button id="copy" class="quiet">
+                <i data-icon="copy"></i>复制 LaTeX
+              </button>
+            </div>
+            <div id="equation" class="math" aria-live="polite"></div>
+            <div class="row controls">
+              <div class="tabs">
+                <button id="fit" class="on">拟合曲线</button
+                ><button id="resid">残差图</button>
+              </div>
+              <div class="legend">
+                <span><b></b>训练点</span><span id="testKey"><b></b>验证点</span
+                ><span id="lineKey"><b></b>拟合曲线</span>
+              </div>
+              <button
+                class="icon"
+                title="放大图表"
+                aria-label="放大图表"
+                id="expand"
+              >
+                <i data-icon="expand"></i>
+              </button>
+            </div>
+            <div id="plotBox">
+              <div id="plot"></div>
+              <div class="tip" hidden></div>
+            </div>
+            <div id="metrics"></div>
+          </section>
+          <section class="card compare">
+            <div class="row">
+              <h2>
+                <i data-icon="layers"></i>候选公式<span id="modelCount"></span>
+              </h2>
+              <select id="sort" aria-label="候选公式排序">
+                <option value="score">综合排序</option>
+                <option value="rmse">按 RMSE 排序</option>
+                <option value="k">按复杂度排序</option>
+              </select>
+            </div>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>公式</th>
+                    <th>参数量</th>
+                    <th>训练 RMSE</th>
+                    <th>验证 RMSE</th>
+                  </tr>
+                </thead>
+                <tbody id="models"></tbody>
+              </table>
+            </div>
+            <button id="more"></button>
+          </section>
+          <section class="card predict">
+            <h2><i data-icon="target"></i>单点预测</h2>
+            <div class="value">
+              <label for="x">x =</label
+              ><input
+                id="x"
+                type="number"
+                step="any"
+                placeholder="输入 x"
+              /><span>→</span><output id="y"></output>
+            </div>
+            <p id="domain"></p>
+            <div class="external">
+              <button id="check" class="outline">
+                <i data-icon="upload"></i>独立验证 CSV</button
+              ><span id="externalInfo"
+                >用另一批已知 x、y 的数据检验当前公式。</span
+              ><input
+                id="newData"
+                type="file"
+                hidden
+                accept=".csv,.txt"
+              /><button id="clear" hidden>清除</button>
+            </div>
+          </section>
+        </div>
+      </div>
+      <footer>
+        FormulaLens · 单变量符号回归
+        <button id="about">了解算法与误差指标 ↗</button>
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <div class="row">
+        <h2 id="dialogTitle"></h2>
+        <button id="close" class="icon" aria-label="关闭">
+          <i data-icon="close"></i>
+        </button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <script src="engine.js"></script>
+    <script src="examples.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
